@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Hardware Compare</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 500: '#f43f5e', 600: '#e11d48' },
+                        dark: { 900: '#0f172a', 800: '#1e293b', 700: '#334155', 600: '#475569' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        /* Custom Scrollbar for Dropdowns */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bar-transition { transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.5s ease; }
+
+        /* Smart Select Custom Styles */
+        .smart-select-list {
+            max-height: 250px;
+            overflow-y: auto;
+            transform-origin: top;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        
+        .smart-select-list.hidden {
+            display: none;
+            opacity: 0;
+            transform: scaleY(0.95);
+        }
+
+        .smart-select-list:not(.hidden) {
+            display: block;
+            opacity: 1;
+            transform: scaleY(1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4 sm:px-6 lg:px-8">
+
+    <main class="w-full max-w-5xl space-y-8 relative">
+        <!-- Header -->
+        <header class="text-center space-y-4">
+            <div class="inline-flex items-center justify-center p-3 bg-brand-500/10 rounded-full mb-2 border border-brand-500/20 shadow-[0_0_15px_rgba(244,63,94,0.2)]">
+                <i class="fa-solid fa-microchip text-brand-500 text-3xl"></i>
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                Nexus <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-orange-400">Compare</span>
+            </h1>
+            <p class="text-slate-400 max-w-2xl mx-auto text-lg">
+                Pesquise e selecione seus componentes para descobrir a performance real do seu setup, gargalos e estimativa de FPS.
+            </p>
+        </header>
+
+        <!-- Selection Panel -->
+        <section class="bg-dark-800 border border-dark-700 rounded-2xl p-6 shadow-2xl relative z-20">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- CPU Search -->
+                <div class="space-y-2 relative" id="cpu-container">
+                    <label class="block text-sm font-medium text-slate-300">Processador (CPU)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-search text-slate-500"></i>
+                        </div>
+                        <input type="text" id="cpu-search" placeholder="Ex: Ryzen 5 5600..." class="block w-full pl-10 pr-10 py-3 text-base bg-dark-900 border border-dark-700 text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none placeholder-slate-500" autocomplete="off">
+                        <button id="cpu-clear" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 hidden">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <!-- Dropdown List -->
+                    <ul id="cpu-list" class="smart-select-list hidden absolute z-50 w-full mt-1 bg-dark-900 border border-dark-700 rounded-xl shadow-2xl ring-1 ring-black ring-opacity-5"></ul>
+                    <input type="hidden" id="cpu-value">
+                </div>
+
+                <!-- GPU Search -->
+                <div class="space-y-2 relative" id="gpu-container">
+                    <label class="block text-sm font-medium text-slate-300">Placa de Vídeo (GPU)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-search text-slate-500"></i>
+                        </div>
+                        <input type="text" id="gpu-search" placeholder="Ex: RTX 4060..." class="block w-full pl-10 pr-10 py-3 text-base bg-dark-900 border border-dark-700 text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none placeholder-slate-500" autocomplete="off">
+                        <button id="gpu-clear" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 hidden">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <!-- Dropdown List -->
+                    <ul id="gpu-list" class="smart-select-list hidden absolute z-50 w-full mt-1 bg-dark-900 border border-dark-700 rounded-xl shadow-2xl ring-1 ring-black ring-opacity-5"></ul>
+                    <input type="hidden" id="gpu-value">
+                </div>
+
+                <!-- Game Selection (Standard Dropdown, as list is small) -->
+                <div class="space-y-2">
+                    <label for="game-select" class="block text-sm font-medium text-slate-300">Jogo para Teste</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-gamepad text-slate-500"></i>
+                        </div>
+                        <select id="game-select" class="block w-full pl-10 pr-10 py-3 text-base bg-dark-900 border border-dark-700 text-white rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none appearance-none cursor-pointer">
+                            <option value="" disabled selected>Escolha o Jogo...</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-chevron-down text-slate-500 text-sm"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NEW: Resolution, Quality and Overclock -->
+            <div class="mt-6 border-t border-dark-700 pt-6">
+                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4"><i class="fa-solid fa-sliders mr-2"></i>Ajustes Finos e Simulação (Overclock/Memória)</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                    <div class="space-y-2">
+                        <label for="res-select" class="block text-xs font-medium text-slate-300">Resolução</label>
+                        <select id="res-select" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-dark-700 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none">
+                            <option value="720">720p (HD)</option>
+                            <option value="1080" selected>1080p (FHD)</option>
+                            <option value="1440">1440p (QHD)</option>
+                            <option value="2160">4K (UHD)</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="quality-select" class="block text-xs font-medium text-slate-300">Qualidade Gráfica</label>
+                        <select id="quality-select" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-dark-700 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none">
+                            <option value="low">Baixa</option>
+                            <option value="med">Média</option>
+                            <option value="high" selected>Alta</option>
+                            <option value="ultra">Ultra</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2" id="upscaling-field">
+                        <label for="upscaling-select" class="block text-xs font-medium text-slate-300">
+                            <span class="group relative inline-flex items-center gap-1">
+                                Tecnologia de Upscaling
+                                <span class="inline-flex items-center justify-center w-4 h-4 text-[10px] font-black text-slate-300 bg-dark-900 border border-dark-700 rounded-full cursor-help">?</span>
+                                <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 text-[11px] leading-snug text-slate-200 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition pointer-events-none z-50">
+                                    Reduz o peso da resolução na GPU para simular DLSS/FSR. Se a sua placa não suportar, o simulador desativa automaticamente e exibe um alerta.
+                                </span>
+                            </span>
+                        </label>
+                        <select id="upscaling-select" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-dark-700 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none">
+                            <option value="native" selected>Nativo (Desligado)</option>
+                            <option value="quality">Qualidade</option>
+                            <option value="balanced">Balanceado</option>
+                            <option value="performance">Performance</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="ram-cap" class="block text-xs font-medium text-slate-300">Capacidade RAM</label>
+                        <select id="ram-cap" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-dark-700 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none">
+                            <option value="8">8 GB</option>
+                            <option value="16" selected>16 GB</option>
+                            <option value="32">32 GB</option>
+                            <option value="64">64 GB ou mais</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-brand-500">
+                            <span class="group relative inline-flex items-center gap-1">
+                                Target CPU (GHz)
+                                <span class="inline-flex items-center justify-center w-4 h-4 text-[10px] font-black text-slate-300 bg-dark-900 border border-dark-700 rounded-full cursor-help">?</span>
+                                <span class="absolute left-0 bottom-full mb-2 w-64 text-[11px] leading-snug text-slate-200 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition pointer-events-none z-50">
+                                    Simula um overclock/undervolt ajustando a força efetiva do processador. Se ficar vazio, o sistema usa o boost padrão do modelo.
+                                </span>
+                            </span>
+                        </label>
+                        <input type="number" id="oc-cpu-freq" step="0.1" placeholder="Ex: 4.7" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-brand-500/30 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none transition-colors">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-brand-500">
+                            <span class="group relative inline-flex items-center gap-1">
+                                Target GPU (GHz)
+                                <span class="inline-flex items-center justify-center w-4 h-4 text-[10px] font-black text-slate-300 bg-dark-900 border border-dark-700 rounded-full cursor-help">?</span>
+                                <span class="absolute left-0 bottom-full mb-2 w-64 text-[11px] leading-snug text-slate-200 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition pointer-events-none z-50">
+                                    Simula o clock alvo da GPU. Valores acima do boost padrão ativam um perfil de OC com ganho limitado (GPUs escalam menos que CPUs).
+                                </span>
+                            </span>
+                        </label>
+                        <input type="number" id="oc-gpu-freq" step="0.05" placeholder="Ex: 2.5" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-brand-500/30 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none transition-colors">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-brand-500">Velocidade RAM (MHz)</label>
+                        <input type="number" id="ram-speed" step="100" placeholder="Ex: 3200" class="block w-full px-3 py-2 text-sm bg-dark-900 border border-brand-500/30 text-white rounded-lg focus:ring-1 focus:ring-brand-500 outline-none transition-colors">
+                    </div>
+                </div>
+                
+                <p id="specs-helper" class="text-xs text-slate-500 mt-3 h-4"></p>
+            </div>
+
+            <div id="error-message" class="hidden mt-4 bg-red-500/10 border border-red-500/50 text-red-400 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="error-text">Por favor, selecione todas as opções.</span>
+            </div>
+
+            <div class="mt-8 flex justify-center">
+                <button id="btn-compare" class="bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 px-10 rounded-xl shadow-[0_0_20px_rgba(225,29,72,0.4)] transition-all transform hover:-translate-y-1 hover:shadow-[0_0_25px_rgba(225,29,72,0.6)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 focus:ring-offset-dark-800 flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <i class="fa-solid fa-bolt"></i>
+                    Analisar Desempenho
+                </button>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="results-section" class="hidden opacity-0 z-10 relative">
+            
+            <!-- Dynamic Warnings (RAM Limits, etc) -->
+            <div id="warnings-container" class="mb-4 space-y-2"></div>
+
+            <div class="flex justify-end mb-4">
+                <button id="btn-copy-link" class="bg-dark-800 hover:bg-dark-700 border border-dark-700 hover:border-dark-600 text-slate-200 font-semibold py-2 px-4 rounded-xl transition-colors flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-link text-slate-400"></i>
+                    <span>Copiar Link do Setup</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- FPS Card -->
+                <div class="bg-dark-800 border border-dark-700 rounded-2xl p-6 shadow-xl relative overflow-hidden flex flex-col items-center justify-center text-center group hover:border-dark-600 transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i class="fa-solid fa-gauge-high text-8xl"></i>
+                    </div>
+                    <h3 class="text-slate-400 font-medium uppercase tracking-wider text-sm mb-2">Estimativa Média de FPS</h3>
+                    <div class="flex flex-col items-center mb-2">
+                        <div class="flex items-baseline gap-2">
+                            <span id="fps-value" class="text-6xl sm:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-500 drop-shadow-sm">0</span>
+                            <span class="text-xl font-bold text-slate-500">FPS</span>
+                        </div>
+                        <div class="w-full max-w-sm mt-3 space-y-2 text-left">
+                            <div class="flex items-center justify-between text-xs text-slate-400">
+                                <span class="flex items-center gap-2">
+                                    FPS Médio
+                                </span>
+                                <span class="text-slate-200 font-semibold"><span id="fps-avg-mini">0</span> FPS</span>
+                            </div>
+                            <div class="w-full h-3 bg-dark-900 rounded-full overflow-hidden border border-dark-700">
+                                <div id="fps-bar-avg" class="h-full rounded-full bar-transition" style="width: 0%; background-color: #22c55e;"></div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-slate-400">
+                                <span class="group relative inline-flex items-center gap-1">
+                                    1% Low
+                                    <span class="inline-flex items-center justify-center w-4 h-4 text-[10px] font-black text-slate-300 bg-dark-900 border border-dark-700 rounded-full cursor-help">?</span>
+                                    <span class="absolute left-0 bottom-full mb-2 w-72 text-[11px] leading-snug text-slate-200 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition pointer-events-none z-50">
+                                        Representa as quedas de frame mais severas que você sentirá durante explosões ou áreas densas do jogo.
+                                    </span>
+                                </span>
+                                <span class="text-slate-200 font-semibold"><span id="fps-low-value">0</span> FPS</span>
+                            </div>
+                            <div class="w-full h-3 bg-dark-900 rounded-full overflow-hidden border border-dark-700">
+                                <div id="fps-bar-low" class="h-full rounded-full bar-transition" style="width: 0%; background-color: #22c55e;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="inline-flex items-center gap-2 bg-dark-900 border border-dark-700 px-4 py-2 rounded-full text-xs font-medium text-slate-300 mt-4">
+                        <i class="fa-solid fa-desktop text-slate-400"></i>
+                        <span id="settings-display">Resolução: 1080p | Qualidade: Alta</span>
+                    </div>
+                </div>
+
+                <!-- Bottleneck Card -->
+                <div class="bg-dark-800 border border-dark-700 rounded-2xl p-6 shadow-xl flex flex-col justify-center hover:border-dark-600 transition-colors">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-slate-400 font-medium uppercase tracking-wider text-sm">
+                            <span class="group relative inline-flex items-center gap-1">
+                                Análise de Gargalo
+                                <span class="inline-flex items-center justify-center w-4 h-4 text-[10px] font-black text-slate-300 bg-dark-900 border border-dark-700 rounded-full cursor-help">?</span>
+                                <span class="absolute left-0 bottom-full mb-2 w-72 text-[11px] leading-snug text-slate-200 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 shadow-xl opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition pointer-events-none z-50">
+                                    Mostra qual componente está limitando a taxa de quadros no cenário escolhido (CPU Limit ou GPU Limit).
+                                </span>
+                            </span>
+                        </h3>
+                        <span id="bottleneck-percentage-text" class="text-3xl font-black text-white drop-shadow-md">0%</span>
+                    </div>
+                    
+                    <div class="w-full bg-dark-900 rounded-full h-5 mb-4 border border-dark-700 overflow-hidden relative shadow-inner">
+                        <div id="bottleneck-fill" class="h-full rounded-full bar-transition shadow-[inset_0_-2px_4px_rgba(0,0,0,0.4)]" style="width: 0%; background-color: #22c55e;"></div>
+                    </div>
+                    
+                    <div class="bg-dark-900/50 p-4 rounded-xl border border-dark-700/50">
+                        <h4 id="bottleneck-title" class="font-bold text-white mb-1">Analisando...</h4>
+                        <p id="bottleneck-desc" class="text-slate-400 text-sm leading-relaxed">
+                            Aguardando seleção.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- 1. Expanded & Calibrated Hardware Database ---
+        // Dados ajustados baseados em Cinebench R23, 3DMark TimeSpy e Limites JEDEC Oficiais.
+        const db = {
+            cpus: [
+                /* ================= INTEL DESKTOP (Old & New) ================= */
+                { id: 'i7_2600k', name: 'Intel Core i7-2600K', powerIndex: 32, boost: 3.8, ramLimit: 1600, ramType: 'DDR3' },
+                { id: 'i7_3770k', name: 'Intel Core i7-3770K', powerIndex: 38, boost: 3.9, ramLimit: 1600, ramType: 'DDR3' },
+                { id: 'i7_4770k', name: 'Intel Core i7-4770K', powerIndex: 45, boost: 3.9, ramLimit: 1600, ramType: 'DDR3' },
+                { id: 'i7_4790k', name: 'Intel Core i7-4790K', powerIndex: 48, boost: 4.4, ramLimit: 1600, ramType: 'DDR3' },
+                { id: 'i7_6700k', name: 'Intel Core i7-6700K', powerIndex: 56, boost: 4.2, ramLimit: 2133, ramType: 'DDR4' },
+                { id: 'i7_7700k', name: 'Intel Core i7-7700K', powerIndex: 61, boost: 4.5, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'i3_8100', name: 'Intel Core i3-8100', powerIndex: 47, boost: 3.6, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'i5_8400', name: 'Intel Core i5-8400', powerIndex: 58, boost: 4.0, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i7_8700k', name: 'Intel Core i7-8700K', powerIndex: 72, boost: 4.7, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i3_9100f', name: 'Intel Core i3-9100F', powerIndex: 53, boost: 4.2, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'i5_9400f', name: 'Intel Core i5-9400F', powerIndex: 64, boost: 4.1, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i5_9600k', name: 'Intel Core i5-9600K', powerIndex: 75, boost: 4.6, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i7_9700k', name: 'Intel Core i7-9700K', powerIndex: 82, boost: 4.9, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i9_9900k', name: 'Intel Core i9-9900K', powerIndex: 88, boost: 5.0, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i3_10100f', name: 'Intel Core i3-10100F', powerIndex: 59, boost: 4.3, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i5_10400f', name: 'Intel Core i5-10400F', powerIndex: 69, boost: 4.3, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i5_10600k', name: 'Intel Core i5-10600K', powerIndex: 78, boost: 4.8, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i7_10700k', name: 'Intel Core i7-10700K', powerIndex: 86, boost: 5.1, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'i9_10900k', name: 'Intel Core i9-10900K', powerIndex: 94, boost: 5.3, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'i3_11100f', name: 'Intel Core i3-11100F', powerIndex: 66, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i5_11400f', name: 'Intel Core i5-11400F', powerIndex: 79, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i5_11600k', name: 'Intel Core i5-11600K', powerIndex: 88, boost: 4.9, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i7_11700k', name: 'Intel Core i7-11700K', powerIndex: 96, boost: 5.0, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i9_11900k', name: 'Intel Core i9-11900K', powerIndex: 104, boost: 5.3, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i3_12100f', name: 'Intel Core i3-12100F', powerIndex: 98, boost: 4.3, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_12400f', name: 'Intel Core i5-12400F', powerIndex: 110, boost: 4.4, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_12600k', name: 'Intel Core i5-12600K', powerIndex: 125, boost: 4.9, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i7_12700k', name: 'Intel Core i7-12700K', powerIndex: 138, boost: 5.0, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i9_12900k', name: 'Intel Core i9-12900K', powerIndex: 148, boost: 5.2, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i3_13100f', name: 'Intel Core i3-13100F', powerIndex: 105, boost: 4.5, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_13400f', name: 'Intel Core i5-13400F', powerIndex: 130, boost: 4.6, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_13600k', name: 'Intel Core i5-13600K', powerIndex: 155, boost: 5.1, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i7_13700k', name: 'Intel Core i7-13700K', powerIndex: 168, boost: 5.4, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i9_13900k', name: 'Intel Core i9-13900K', powerIndex: 185, boost: 5.8, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i9_13900ks', name: 'Intel Core i9-13900KS', powerIndex: 195, boost: 6.0, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i5_14400f', name: 'Intel Core i5-14400F', powerIndex: 135, boost: 4.7, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_14600k', name: 'Intel Core i5-14600K', powerIndex: 160, boost: 5.3, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i7_14700k', name: 'Intel Core i7-14700K', powerIndex: 176, boost: 5.6, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i9_14900k', name: 'Intel Core i9-14900K', powerIndex: 192, boost: 6.0, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i9_14900ks', name: 'Intel Core i9-14900KS', powerIndex: 205, boost: 6.2, ramLimit: 5600, ramType: 'DDR5' },
+
+                /* ================= INTEL NOTEBOOK (Mobile) ================= */
+                { id: 'i5_8250u', name: 'Intel Core i5-8250U (Notebook)', powerIndex: 22, boost: 3.4, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'i7_8550u', name: 'Intel Core i7-8550U (Notebook)', powerIndex: 26, boost: 4.0, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'i5_9300h', name: 'Intel Core i5-9300H (Notebook)', powerIndex: 38, boost: 4.1, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i7_9750h', name: 'Intel Core i7-9750H (Notebook)', powerIndex: 48, boost: 4.5, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i5_10300h', name: 'Intel Core i5-10300H (Notebook)', powerIndex: 45, boost: 4.5, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'i7_10750h', name: 'Intel Core i7-10750H (Notebook)', powerIndex: 58, boost: 5.0, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'i7_11370h', name: 'Intel Core i7-11370H (Notebook)', powerIndex: 72, boost: 4.8, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i7_11800h', name: 'Intel Core i7-11800H (Notebook)', powerIndex: 85, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'i5_12500h', name: 'Intel Core i5-12500H (Notebook)', powerIndex: 105, boost: 4.5, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i7_12700h', name: 'Intel Core i7-12700H (Notebook)', powerIndex: 122, boost: 4.7, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i9_12900h', name: 'Intel Core i9-12900H (Notebook)', powerIndex: 135, boost: 5.0, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'i5_13500h', name: 'Intel Core i5-13500H (Notebook)', powerIndex: 118, boost: 4.7, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'i7_13700h', name: 'Intel Core i7-13700H (Notebook)', powerIndex: 142, boost: 5.0, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'i9_13900hx', name: 'Intel Core i9-13900HX (Notebook)', powerIndex: 165, boost: 5.4, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'i9_14900hx', name: 'Intel Core i9-14900HX (Notebook)', powerIndex: 178, boost: 5.8, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'core_ultra_7_155h', name: 'Intel Core Ultra 7 155H (Notebook)', powerIndex: 130, boost: 4.8, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'core_ultra_9_185h', name: 'Intel Core Ultra 9 185H (Notebook)', powerIndex: 145, boost: 5.1, ramLimit: 5600, ramType: 'DDR5' },
+
+                /* ================= INTEL SERVER & HEDT ================= */
+                { id: 'i9_7980xe', name: 'Intel Core i9-7980XE (HEDT)', powerIndex: 82, boost: 4.2, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'i9_10980xe', name: 'Intel Core i9-10980XE (HEDT)', powerIndex: 98, boost: 4.6, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'xeon_e5_2620v3', name: 'Intel Xeon E5-2620 v3 (Server)', powerIndex: 30, boost: 3.2, ramLimit: 2133, ramType: 'DDR4' },
+                { id: 'xeon_e5_2666v3', name: 'Intel Xeon E5-2666 v3 (Server)', powerIndex: 40, boost: 3.5, ramLimit: 2133, ramType: 'DDR4' },
+                { id: 'xeon_e5_2699v3', name: 'Intel Xeon E5-2699 v3 (Server)', powerIndex: 46, boost: 3.6, ramLimit: 2133, ramType: 'DDR4' },
+                { id: 'xeon_e5_2680v4', name: 'Intel Xeon E5-2680 v4 (Server)', powerIndex: 44, boost: 3.3, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'xeon_e5_2690v4', name: 'Intel Xeon E5-2690 v4 (Server)', powerIndex: 48, boost: 3.5, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'xeon_w_3485x', name: 'Intel Xeon w9-3495X (Workstation)', powerIndex: 125, boost: 4.8, ramLimit: 4800, ramType: 'DDR5' },
+
+                /* ================= AMD DESKTOP (Old & New) ================= */
+                { id: 'fx_8350', name: 'AMD FX-8350', powerIndex: 26, boost: 4.2, ramLimit: 1866, ramType: 'DDR3' },
+                { id: 'athlon_3000g', name: 'AMD Athlon 3000G', powerIndex: 28, boost: 3.5, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'r3_1200', name: 'AMD Ryzen 3 1200', powerIndex: 35, boost: 3.4, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'r5_1600', name: 'AMD Ryzen 5 1600', powerIndex: 48, boost: 3.6, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'r7_1700', name: 'AMD Ryzen 7 1700', powerIndex: 52, boost: 3.7, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'r3_2200g', name: 'AMD Ryzen 3 2200G', powerIndex: 42, boost: 3.7, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'r5_2600', name: 'AMD Ryzen 5 2600', powerIndex: 58, boost: 3.9, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'r7_2700x', name: 'AMD Ryzen 7 2700X', powerIndex: 66, boost: 4.3, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'r3_3100', name: 'AMD Ryzen 3 3100', powerIndex: 62, boost: 3.9, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r3_3200g', name: 'AMD Ryzen 3 3200G', powerIndex: 50, boost: 4.0, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'r3_3300x', name: 'AMD Ryzen 3 3300X', powerIndex: 68, boost: 4.3, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_3400g', name: 'AMD Ryzen 5 3400G', powerIndex: 56, boost: 4.2, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'r5_3600', name: 'AMD Ryzen 5 3600', powerIndex: 78, boost: 4.2, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_3600x', name: 'AMD Ryzen 5 3600X', powerIndex: 82, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_3700x', name: 'AMD Ryzen 7 3700X', powerIndex: 88, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r9_3900x', name: 'AMD Ryzen 9 3900X', powerIndex: 95, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r9_3950x', name: 'AMD Ryzen 9 3950X', powerIndex: 98, boost: 4.7, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_4500', name: 'AMD Ryzen 5 4500', powerIndex: 74, boost: 4.1, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_4600g', name: 'AMD Ryzen 5 4600G', powerIndex: 76, boost: 4.2, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_5500', name: 'AMD Ryzen 5 5500', powerIndex: 86, boost: 4.2, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_5600g', name: 'AMD Ryzen 5 5600G', powerIndex: 92, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_5600', name: 'AMD Ryzen 5 5600', powerIndex: 105, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_5600x', name: 'AMD Ryzen 5 5600X', powerIndex: 110, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5700g', name: 'AMD Ryzen 7 5700G', powerIndex: 108, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5700x', name: 'AMD Ryzen 7 5700X', powerIndex: 118, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5700x3d', name: 'AMD Ryzen 7 5700X3D', powerIndex: 165, boost: 4.1, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5800x', name: 'AMD Ryzen 7 5800X', powerIndex: 125, boost: 4.7, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5800x3d', name: 'AMD Ryzen 7 5800X3D', powerIndex: 185, boost: 4.5, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r9_5900x', name: 'AMD Ryzen 9 5900X', powerIndex: 135, boost: 4.8, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r9_5950x', name: 'AMD Ryzen 9 5950X', powerIndex: 140, boost: 4.9, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_7500f', name: 'AMD Ryzen 5 7500F', powerIndex: 145, boost: 5.0, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r5_7600', name: 'AMD Ryzen 5 7600', powerIndex: 155, boost: 5.1, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r5_7600x', name: 'AMD Ryzen 5 7600X', powerIndex: 165, boost: 5.3, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r7_7700', name: 'AMD Ryzen 7 7700', powerIndex: 168, boost: 5.3, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r7_7700x', name: 'AMD Ryzen 7 7700X', powerIndex: 178, boost: 5.4, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r7_7800x3d', name: 'AMD Ryzen 7 7800X3D', powerIndex: 300, boost: 5.0, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7900', name: 'AMD Ryzen 9 7900', powerIndex: 175, boost: 5.4, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7900x', name: 'AMD Ryzen 9 7900X', powerIndex: 188, boost: 5.6, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7900x3d', name: 'AMD Ryzen 9 7900X3D', powerIndex: 210, boost: 5.6, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7950x', name: 'AMD Ryzen 9 7950X', powerIndex: 195, boost: 5.7, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7950x3d', name: 'AMD Ryzen 9 7950X3D', powerIndex: 225, boost: 5.7, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r5_8500g', name: 'AMD Ryzen 5 8500G', powerIndex: 138, boost: 5.0, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r7_8700g', name: 'AMD Ryzen 7 8700G', powerIndex: 152, boost: 5.1, ramLimit: 5200, ramType: 'DDR5' },
+
+                /* ================= AMD NOTEBOOK (Mobile) ================= */
+                { id: 'r5_3500u', name: 'AMD Ryzen 5 3500U (Notebook)', powerIndex: 25, boost: 3.7, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'r7_3750h', name: 'AMD Ryzen 7 3750H (Notebook)', powerIndex: 36, boost: 4.0, ramLimit: 2400, ramType: 'DDR4' },
+                { id: 'r5_4600h', name: 'AMD Ryzen 5 4600H (Notebook)', powerIndex: 62, boost: 4.0, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_4800h', name: 'AMD Ryzen 7 4800H (Notebook)', powerIndex: 72, boost: 4.2, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_5600h', name: 'AMD Ryzen 5 5600H (Notebook)', powerIndex: 88, boost: 4.2, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r7_5800h', name: 'AMD Ryzen 7 5800H (Notebook)', powerIndex: 102, boost: 4.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r9_5900hx', name: 'AMD Ryzen 9 5900HX (Notebook)', powerIndex: 115, boost: 4.6, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'r5_6600h', name: 'AMD Ryzen 5 6600H (Notebook)', powerIndex: 105, boost: 4.5, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'r7_6800h', name: 'AMD Ryzen 7 6800H (Notebook)', powerIndex: 125, boost: 4.7, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'r9_6900hx', name: 'AMD Ryzen 9 6900HX (Notebook)', powerIndex: 135, boost: 4.9, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'r7_7735hs', name: 'AMD Ryzen 7 7735HS (Notebook)', powerIndex: 128, boost: 4.7, ramLimit: 4800, ramType: 'DDR5' },
+                { id: 'r7_7840hs', name: 'AMD Ryzen 7 7840HS (Notebook)', powerIndex: 152, boost: 5.1, ramLimit: 5600, ramType: 'DDR5' },
+                { id: 'r9_7845hx', name: 'AMD Ryzen 9 7845HX (Notebook)', powerIndex: 168, boost: 5.2, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7945hx', name: 'AMD Ryzen 9 7945HX (Notebook)', powerIndex: 185, boost: 5.4, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'r9_7945hx3d', name: 'AMD Ryzen 9 7945HX3D (Notebook)', powerIndex: 235, boost: 5.4, ramLimit: 5200, ramType: 'DDR5' },
+
+                /* ================= AMD SERVER & HEDT ================= */
+                { id: 'tr_1950x', name: 'AMD Threadripper 1950X', powerIndex: 55, boost: 4.0, ramLimit: 2666, ramType: 'DDR4' },
+                { id: 'tr_2990wx', name: 'AMD Threadripper 2990WX', powerIndex: 68, boost: 4.2, ramLimit: 2933, ramType: 'DDR4' },
+                { id: 'tr_3990x', name: 'AMD Threadripper 3990X', powerIndex: 115, boost: 4.3, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'tr_5995wx', name: 'AMD Threadripper PRO 5995WX', powerIndex: 145, boost: 4.5, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'tr_7995wx', name: 'AMD Threadripper PRO 7995WX', powerIndex: 165, boost: 5.1, ramLimit: 5200, ramType: 'DDR5' },
+                { id: 'epyc_7742', name: 'AMD EPYC 7742 (Server)', powerIndex: 82, boost: 3.4, ramLimit: 3200, ramType: 'DDR4' },
+                { id: 'epyc_9654', name: 'AMD EPYC 9654 (Server)', powerIndex: 125, boost: 3.7, ramLimit: 4800, ramType: 'DDR5' }
+            ],
+            gpus: [
+                /* ================= NVIDIA ================= */
+                { id: 'gtx_1050', name: 'NVIDIA GTX 1050 2GB', powerIndex: 25, baseFps: 45, boost: 1.45 },
+                { id: 'gtx_1050ti', name: 'NVIDIA GTX 1050 Ti 4GB', powerIndex: 32, baseFps: 60, boost: 1.39 },
+                { id: 'gtx_1060_3gb', name: 'NVIDIA GTX 1060 3GB', powerIndex: 45, baseFps: 72, boost: 1.70 },
+                { id: 'gtx_1060_6gb', name: 'NVIDIA GTX 1060 6GB', powerIndex: 52, baseFps: 82, boost: 1.70 },
+                { id: 'gtx_1070', name: 'NVIDIA GTX 1070 8GB', powerIndex: 72, baseFps: 105, boost: 1.68 },
+                { id: 'gtx_1080', name: 'NVIDIA GTX 1080 8GB', powerIndex: 88, baseFps: 125, boost: 1.73 },
+                { id: 'gtx_1080ti', name: 'NVIDIA GTX 1080 Ti 11GB', powerIndex: 112, baseFps: 155, boost: 1.58 },
+                { id: 'gtx_1650', name: 'NVIDIA GTX 1650 4GB', powerIndex: 42, baseFps: 70, boost: 1.66 },
+                { id: 'gtx_1650s', name: 'NVIDIA GTX 1650 Super 4GB', powerIndex: 55, baseFps: 85, boost: 1.72 },
+                { id: 'gtx_1660', name: 'NVIDIA GTX 1660 6GB', powerIndex: 65, baseFps: 95, boost: 1.78 },
+                { id: 'gtx_1660s', name: 'NVIDIA GTX 1660 Super 6GB', powerIndex: 72, baseFps: 105, boost: 1.78 },
+                { id: 'rtx_2060', name: 'NVIDIA RTX 2060 6GB', powerIndex: 85, baseFps: 120, boost: 1.68 },
+                { id: 'rtx_2060s', name: 'NVIDIA RTX 2060 Super 8GB', powerIndex: 105, baseFps: 145, boost: 1.65 },
+                { id: 'rtx_2070', name: 'NVIDIA RTX 2070 8GB', powerIndex: 112, baseFps: 155, boost: 1.62 },
+                { id: 'rtx_2070s', name: 'NVIDIA RTX 2070 Super 8GB', powerIndex: 128, baseFps: 175, boost: 1.77 },
+                { id: 'rtx_2080', name: 'NVIDIA RTX 2080 8GB', powerIndex: 135, baseFps: 185, boost: 1.71 },
+                { id: 'rtx_2080ti', name: 'NVIDIA RTX 2080 Ti 11GB', powerIndex: 172, baseFps: 220, boost: 1.54 },
+                { id: 'rtx_3050', name: 'NVIDIA RTX 3050 8GB', powerIndex: 78, baseFps: 110, boost: 1.77 },
+                { id: 'rtx_3060', name: 'NVIDIA RTX 3060 12GB', powerIndex: 105, baseFps: 145, boost: 1.77 },
+                { id: 'rtx_3060ti', name: 'NVIDIA RTX 3060 Ti 8GB', powerIndex: 142, baseFps: 195, boost: 1.66 },
+                { id: 'rtx_3070', name: 'NVIDIA RTX 3070 8GB', powerIndex: 165, baseFps: 215, boost: 1.72 },
+                { id: 'rtx_3070ti', name: 'NVIDIA RTX 3070 Ti 8GB', powerIndex: 178, baseFps: 230, boost: 1.77 },
+                { id: 'rtx_3080', name: 'NVIDIA RTX 3080 10GB', powerIndex: 215, baseFps: 265, boost: 1.71 },
+                { id: 'rtx_3080ti', name: 'NVIDIA RTX 3080 Ti 12GB', powerIndex: 235, baseFps: 280, boost: 1.66 },
+                { id: 'rtx_3090', name: 'NVIDIA RTX 3090 24GB', powerIndex: 248, baseFps: 295, boost: 1.69 },
+                { id: 'rtx_4060', name: 'NVIDIA RTX 4060 8GB', powerIndex: 120, baseFps: 145, boost: 2.46 },
+                { id: 'rtx_4060ti', name: 'NVIDIA RTX 4060 Ti 8GB', powerIndex: 162, baseFps: 185, boost: 2.53 },
+                { id: 'rtx_4070', name: 'NVIDIA RTX 4070 12GB', powerIndex: 212, baseFps: 240, boost: 2.47 },
+                { id: 'rtx_4070s', name: 'NVIDIA RTX 4070 Super 12GB', powerIndex: 245, baseFps: 290, boost: 2.47 },
+                { id: 'rtx_4070ti', name: 'NVIDIA RTX 4070 Ti 12GB', powerIndex: 265, baseFps: 305, boost: 2.61 },
+                { id: 'rtx_4080', name: 'NVIDIA RTX 4080 16GB', powerIndex: 325, baseFps: 355, boost: 2.50 },
+                { id: 'rtx_4080s', name: 'NVIDIA RTX 4080 Super 16GB', powerIndex: 340, baseFps: 370, boost: 2.55 },
+                { id: 'rtx_4090', name: 'NVIDIA RTX 4090 24GB', powerIndex: 400, baseFps: 420, boost: 2.52 },
+
+                /* ================= AMD ================= */
+                { id: 'rx_570', name: 'AMD RX 570 4GB', powerIndex: 40, baseFps: 65, boost: 1.24 },
+                { id: 'rx_580', name: 'AMD RX 580 8GB', powerIndex: 48, baseFps: 80, boost: 1.34 },
+                { id: 'rx_590', name: 'AMD RX 590 8GB', powerIndex: 54, baseFps: 90, boost: 1.54 },
+                { id: 'rx_5500xt', name: 'AMD RX 5500 XT 8GB', powerIndex: 62, baseFps: 90, boost: 1.84 },
+                { id: 'rx_5600xt', name: 'AMD RX 5600 XT 6GB', powerIndex: 85, baseFps: 110, boost: 1.56 },
+                { id: 'rx_5700', name: 'AMD RX 5700 8GB', powerIndex: 98, baseFps: 125, boost: 1.72 },
+                { id: 'rx_5700xt', name: 'AMD RX 5700 XT 8GB', powerIndex: 112, baseFps: 140, boost: 1.90 },
+                { id: 'rx_6500xt', name: 'AMD RX 6500 XT 4GB', powerIndex: 58, baseFps: 82, boost: 2.81 },
+                { id: 'rx_6600', name: 'AMD RX 6600 8GB', powerIndex: 95, baseFps: 120, boost: 2.49 },
+                { id: 'rx_6600xt', name: 'AMD RX 6600 XT 8GB', powerIndex: 118, baseFps: 145, boost: 2.58 },
+                { id: 'rx_6700xt', name: 'AMD RX 6700 XT 12GB', powerIndex: 145, baseFps: 180, boost: 2.58 },
+                { id: 'rx_6800', name: 'AMD RX 6800 16GB', powerIndex: 185, baseFps: 242, boost: 2.10 },
+                { id: 'rx_6800xt', name: 'AMD RX 6800 XT 16GB', powerIndex: 218, baseFps: 275, boost: 2.25 },
+                { id: 'rx_6900xt', name: 'AMD RX 6900 XT 16GB', powerIndex: 245, baseFps: 295, boost: 2.25 },
+                { id: 'rx_7600', name: 'AMD RX 7600 8GB', powerIndex: 125, baseFps: 172, boost: 2.65 },
+                { id: 'rx_7700xt', name: 'AMD RX 7700 XT 12GB', powerIndex: 188, baseFps: 245, boost: 2.54 },
+                { id: 'rx_7800xt', name: 'AMD RX 7800 XT 16GB', powerIndex: 222, baseFps: 278, boost: 2.43 },
+                { id: 'rx_7900xt', name: 'AMD RX 7900 XT 20GB', powerIndex: 285, baseFps: 325, boost: 2.40 },
+                { id: 'rx_7900xtx', name: 'AMD RX 7900 XTX 24GB', powerIndex: 335, baseFps: 365, boost: 2.50 }
+            ],
+            games: [
+                { id: 'lol', name: 'League of Legends', demandIndex: 12 },
+                { id: 'cs2', name: 'Counter-Strike 2', demandIndex: 28 },
+                { id: 'valorant', name: 'Valorant', demandIndex: 24 },
+                { id: 'gta_v', name: 'GTA V', demandIndex: 45 },
+                { id: 'fortnite', name: 'Fortnite', demandIndex: 65 },
+                { id: 'warzone', name: 'CoD: Warzone', demandIndex: 85 },
+                { id: 'rdr2', name: 'Red Dead Redemption 2', demandIndex: 110 },
+                { id: 'cyberpunk', name: 'Cyberpunk 2077', demandIndex: 135 },
+                { id: 'alan_wake_2', name: 'Alan Wake 2', demandIndex: 150 }
+            ]
+        };
+
+        // --- 2. Smart Search Dropdown Logic ---
+        class SmartSelect {
+            constructor(inputId, listId, hiddenId, clearId, data, onSelectCallback = null) {
+                this.input = document.getElementById(inputId);
+                this.list = document.getElementById(listId);
+                this.hidden = document.getElementById(hiddenId);
+                this.clearBtn = document.getElementById(clearId);
+                this.data = data;
+                this.isOpen = false;
+                this.onSelectCallback = onSelectCallback;
+
+                this.init();
+            }
+
+            init() {
+                // Event Listeners
+                this.input.addEventListener('input', () => this.handleInput());
+                this.input.addEventListener('focus', () => this.open());
+                this.clearBtn.addEventListener('click', () => this.clear());
+                
+                // Close when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!this.input.contains(e.target) && !this.list.contains(e.target) && !this.clearBtn.contains(e.target)) {
+                        this.close();
+                        this.validateSelection();
+                    }
+                });
+
+                this.renderList(this.data);
+            }
+
+            handleInput() {
+                const query = this.input.value.toLowerCase().trim();
+                
+                // Show/Hide clear button
+                if (query.length > 0) this.clearBtn.classList.remove('hidden');
+                else this.clearBtn.classList.add('hidden');
+
+                const filtered = this.data.filter(item => item.name.toLowerCase().includes(query));
+                this.renderList(filtered);
+                
+                // If user types, invalidate previous selection until they click a new one
+                this.hidden.value = ""; 
+                this.open();
+            }
+
+            renderList(items) {
+                this.list.innerHTML = '';
+                
+                if (items.length === 0) {
+                    const li = document.createElement('li');
+                    li.className = 'px-4 py-3 text-slate-500 text-sm italic';
+                    li.textContent = 'Nenhum componente encontrado.';
+                    this.list.appendChild(li);
+                    return;
+                }
+
+                // Optimization: max 50 items to render at once to prevent DOM lag on typing
+                const renderLimit = Math.min(items.length, 50);
+                
+                for (let i = 0; i < renderLimit; i++) {
+                    const item = items[i];
+                    const li = document.createElement('li');
+                    li.className = 'px-4 py-3 hover:bg-dark-700 cursor-pointer text-slate-200 transition-colors border-b border-dark-800 last:border-0 flex items-center justify-between group';
+                    
+                    // Brand color styling
+                    let iconColor = 'text-slate-500';
+                    if (item.name.includes('Intel')) iconColor = 'text-blue-500';
+                    else if (item.name.includes('AMD')) iconColor = 'text-red-500';
+                    else if (item.name.includes('NVIDIA')) iconColor = 'text-green-500';
+
+                    li.innerHTML = `
+                        <span>${item.name}</span>
+                        <i class="fa-solid fa-microchip ${iconColor} opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    `;
+                    
+                    li.addEventListener('click', () => this.selectItem(item));
+                    this.list.appendChild(li);
+                }
+            }
+
+            selectItem(item) {
+                this.input.value = item.name;
+                this.hidden.value = item.id;
+                this.clearBtn.classList.remove('hidden');
+                this.close();
+                document.getElementById('error-message').classList.add('hidden');
+                if (this.onSelectCallback) this.onSelectCallback(item);
+            }
+
+            clear() {
+                this.input.value = '';
+                this.hidden.value = '';
+                this.clearBtn.classList.add('hidden');
+                this.renderList(this.data);
+                this.input.focus();
+            }
+
+            open() {
+                this.isOpen = true;
+                this.list.classList.remove('hidden');
+                // Trigger render if clicking empty input to show full list
+                if (this.input.value === '') this.renderList(this.data);
+            }
+
+            close() {
+                this.isOpen = false;
+                this.list.classList.add('hidden');
+            }
+
+            validateSelection() {
+                // If input has text but hidden value is empty, it means user typed but didn't select
+                if (this.input.value !== "" && this.hidden.value === "") {
+                    // Try to auto-select if exact match exists, otherwise clear
+                    const exactMatch = this.data.find(i => i.name.toLowerCase() === this.input.value.toLowerCase().trim());
+                    if (exactMatch) {
+                        this.selectItem(exactMatch);
+                    } else {
+                        this.input.value = "";
+                        this.clearBtn.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        // --- 3. App Initialization ---
+        const els = {
+            gameSelect: document.getElementById('game-select'),
+            resSelect: document.getElementById('res-select'),
+            qualitySelect: document.getElementById('quality-select'),
+            upscalingSelect: document.getElementById('upscaling-select'),
+            upscalingField: document.getElementById('upscaling-field'),
+            cpuClockInput: document.getElementById('oc-cpu-freq'),
+            gpuClockInput: document.getElementById('oc-gpu-freq'),
+            ramSpeedInput: document.getElementById('ram-speed'),
+            ramCapSelect: document.getElementById('ram-cap'),
+            specsHelper: document.getElementById('specs-helper'),
+            btnCompare: document.getElementById('btn-compare'),
+            resultsSection: document.getElementById('results-section'),
+            warningsContainer: document.getElementById('warnings-container'),
+            copyLinkBtn: document.getElementById('btn-copy-link'),
+            fpsValue: document.getElementById('fps-value'),
+            fpsAvgMini: document.getElementById('fps-avg-mini'),
+            fpsLowValue: document.getElementById('fps-low-value'),
+            fpsBarAvg: document.getElementById('fps-bar-avg'),
+            fpsBarLow: document.getElementById('fps-bar-low'),
+            settingsDisplay: document.getElementById('settings-display'),
+            bottleFill: document.getElementById('bottleneck-fill'),
+            bottlePercText: document.getElementById('bottleneck-percentage-text'),
+            bottleTitle: document.getElementById('bottleneck-title'),
+            bottleDesc: document.getElementById('bottleneck-desc'),
+            errorBox: document.getElementById('error-message'),
+            errorText: document.getElementById('error-text')
+        };
+
+        // Heurística de Especificações: Adiciona limites de RAM e Clocks baseados no nome caso não existam no JSON
+        function enrichDatabase() {
+            db.cpus.forEach(cpu => {
+                if(cpu.boost && cpu.ramType) return; // Pula se já estiver mapeado manualmente
+                
+                let boost = 4.0; 
+                let ramLimit = 3200; 
+                let ramType = 'DDR4';
+                let isLockedServer = false;
+                
+                const name = cpu.name;
+
+                /* --- INTEL XEON & SERVER --- */
+                if (name.includes('Xeon')) {
+                    isLockedServer = true;
+                    if (name.includes('v3')) { ramType = 'DDR4'; ramLimit = 2133; boost = 3.2; }
+                    else if (name.includes('v4')) { ramType = 'DDR4'; ramLimit = 2400; boost = 3.5; }
+                    else if (name.includes('w9') || name.includes('W-')) { ramType = 'DDR5'; ramLimit = 4800; boost = 4.8; }
+                    else { ramType = 'DDR4'; ramLimit = 2400; boost = 3.3; }
+                }
+                else if (name.includes('EPYC')) {
+                    isLockedServer = true;
+                    if (name.match(/7[0-9]{2}2/)) { ramType = 'DDR4'; ramLimit = 3200; boost = 3.3; } // EPYC Rome
+                    else if (name.match(/9[0-9]{2}4/)) { ramType = 'DDR5'; ramLimit = 4800; boost = 3.8; } // EPYC Genoa
+                    else { ramType = 'DDR4'; ramLimit = 2666; boost = 3.0; }
+                }
+                /* --- INTEL DESKTOP & MOBILE --- */
+                else if (name.includes('Intel')) {
+                    if (name.match(/i[3579]-(2|3|4)[0-9]{3}/)) { ramType = 'DDR3'; ramLimit = 1600; boost = 3.9; }
+                    else if (name.match(/i[3579]-(6|7)[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 2133; boost = 4.2; }
+                    else if (name.match(/i[3579]-(8|9)[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 2666; boost = 4.6; }
+                    else if (name.match(/i[3579]-10[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 2933; boost = 4.8; }
+                    else if (name.match(/i[3579]-11[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 3200; boost = 5.0; }
+                    else if (name.match(/i[3579]-(12)[0-9]{3}/)) { ramType = 'DDR5'; ramLimit = 4800; boost = 5.0; }
+                    else if (name.match(/i[3579]-(13|14)[0-9]{3}/) || name.includes('Core Ultra')) { ramType = 'DDR5'; ramLimit = 5600; boost = 5.3; }
+                }
+                /* --- AMD DESKTOP & MOBILE & HEDT --- */
+                else if (name.includes('AMD')) {
+                    if (name.includes('FX-') || name.includes('Athlon')) { ramType = 'DDR3'; ramLimit = 1866; boost = 4.0; }
+                    else if (name.match(/Ryzen [3579] (1|2)[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 2933; boost = 4.0; }
+                    else if (name.match(/Ryzen [3579] (3|4|5)[0-9]{3}/)) { ramType = 'DDR4'; ramLimit = 3200; boost = 4.6; }
+                    else if (name.match(/Ryzen [3579] (7|8|9)[0-9]{3}/)) { ramType = 'DDR5'; ramLimit = 5200; boost = 5.2; }
+                    else if (name.includes('Threadripper')) {
+                        if (name.match(/(1|2)9[0-9]{2}/)) { ramType = 'DDR4'; ramLimit = 2933; boost = 4.0; }
+                        else if (name.match(/(3|5)9[0-9]{2}/)) { ramType = 'DDR4'; ramLimit = 3200; boost = 4.5; }
+                        else if (name.match(/79[0-9]{2}/)) { ramType = 'DDR5'; ramLimit = 5200; boost = 5.1; }
+                    }
+                }
+
+                if (name.includes('Notebook')) {
+                    boost = Math.max(boost - 0.4, 3.5); // Limite térmico conservador em notebooks
+                }
+
+                cpu.boost = boost; 
+                cpu.ramLimit = ramLimit; 
+                cpu.ramType = ramType;
+                cpu.isLockedServer = isLockedServer;
+            });
+
+            db.gpus.forEach(gpu => {
+                if(!gpu.boost) {
+                    gpu.boost = gpu.name.includes('40') || gpu.name.includes('7900') ? 2.6 : 
+                               gpu.name.includes('30') || gpu.name.includes('6000') ? 1.8 : 1.5;
+                }
+            });
+        }
+
+        let selectedCPU = null;
+        let selectedGPU = null;
+        let cpuSmartSelect = null;
+        let gpuSmartSelect = null;
+
+        // --- Mega Atualização: Feature 1 (Compartilhamento via URL) ---
+        function buildShareParams() {
+            const params = new URLSearchParams();
+            const cpuId = document.getElementById('cpu-value').value;
+            const gpuId = document.getElementById('gpu-value').value;
+            const gameId = els.gameSelect.value;
+
+            if (cpuId) params.set('cpu', cpuId);
+            if (gpuId) params.set('gpu', gpuId);
+            if (gameId) params.set('game', gameId);
+
+            params.set('res', els.resSelect.value);
+            params.set('quality', els.qualitySelect.value);
+            params.set('ram', els.ramCapSelect.value);
+            params.set('upscaling', els.upscalingSelect.value);
+
+            if (els.ramSpeedInput.value) params.set('ramspeed', els.ramSpeedInput.value);
+            if (els.cpuClockInput.value) params.set('cpuclock', els.cpuClockInput.value);
+            if (els.gpuClockInput.value) params.set('gpuclock', els.gpuClockInput.value);
+
+            return params;
+        }
+
+        function buildShareUrl() {
+            const url = new URL(window.location.href);
+            url.search = buildShareParams().toString();
+            return url.toString();
+        }
+
+        function syncUrlFromCurrentState() {
+            const url = new URL(window.location.href);
+            url.search = buildShareParams().toString();
+            window.history.replaceState({}, '', url.toString());
+        }
+
+        async function copySetupLink() {
+            const link = buildShareUrl();
+            try {
+                await navigator.clipboard.writeText(link);
+                els.copyLinkBtn.classList.add('border-emerald-500/40');
+                els.copyLinkBtn.classList.remove('border-dark-700');
+                els.copyLinkBtn.querySelector('span').textContent = 'Link Copiado!';
+                setTimeout(() => {
+                    els.copyLinkBtn.classList.remove('border-emerald-500/40');
+                    els.copyLinkBtn.classList.add('border-dark-700');
+                    els.copyLinkBtn.querySelector('span').textContent = 'Copiar Link do Setup';
+                }, 1400);
+            } catch {
+                const ta = document.createElement('textarea');
+                ta.value = link;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'absolute';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+        }
+
+        function initFromUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            if (!params || params.size === 0) return;
+
+            const cpuId = params.get('cpu');
+            const gpuId = params.get('gpu');
+            const gameId = params.get('game');
+
+            const res = params.get('res');
+            const quality = params.get('quality');
+            const ram = params.get('ram');
+            const ramspeed = params.get('ramspeed');
+            const cpuclock = params.get('cpuclock');
+            const gpuclock = params.get('gpuclock');
+            const upscaling = params.get('upscaling');
+
+            if (res) els.resSelect.value = res;
+            if (quality) els.qualitySelect.value = quality;
+            if (ram) els.ramCapSelect.value = ram;
+            if (typeof ramspeed === 'string' && ramspeed !== '') els.ramSpeedInput.value = ramspeed;
+            if (typeof cpuclock === 'string' && cpuclock !== '') els.cpuClockInput.value = cpuclock;
+            if (typeof gpuclock === 'string' && gpuclock !== '') els.gpuClockInput.value = gpuclock;
+            if (upscaling) els.upscalingSelect.value = upscaling;
+
+            if (cpuId && cpuSmartSelect) {
+                const found = db.cpus.find(c => c.id === cpuId);
+                if (found) cpuSmartSelect.selectItem(found);
+            }
+            if (gpuId && gpuSmartSelect) {
+                const found = db.gpus.find(g => g.id === gpuId);
+                if (found) gpuSmartSelect.selectItem(found);
+            }
+            if (gameId) els.gameSelect.value = gameId;
+
+            if (cpuId && gpuId && gameId) {
+                setTimeout(() => handleCompareClick({ updateUrl: false }), 50);
+            }
+        }
+
+        function updateSpecsHelper() {
+            if (selectedCPU && selectedGPU) {
+                els.specsHelper.classList.remove('hidden');
+                els.specsHelper.innerHTML = `Info do Setup: ${selectedCPU.name} (${selectedCPU.boost}GHz, Suporte Base: ${selectedCPU.ramType} ${selectedCPU.ramLimit}MHz) | GPU Boost Padrão: ${selectedGPU.boost}GHz`;
+                
+                // Preencher placeholders para guiar o usuário
+                els.cpuClockInput.placeholder = `Padrão: ${selectedCPU.boost}`;
+                els.gpuClockInput.placeholder = `Padrão: ${selectedGPU.boost}`;
+                els.ramSpeedInput.placeholder = `Padrão: ${selectedCPU.ramLimit}`;
+            }
+        }
+
+        function init() {
+            enrichDatabase(); // Processa inteligência dos componentes
+
+            db.cpus.sort((a, b) => a.name.localeCompare(b.name));
+            db.gpus.sort((a, b) => a.name.localeCompare(b.name));
+            db.games.sort((a, b) => a.name.localeCompare(b.name));
+
+            // Callbacks para preencher dados ao selecionar
+            cpuSmartSelect = new SmartSelect('cpu-search', 'cpu-list', 'cpu-value', 'cpu-clear', db.cpus, (item) => {
+                selectedCPU = item; updateSpecsHelper();
+            });
+            gpuSmartSelect = new SmartSelect('gpu-search', 'gpu-list', 'gpu-value', 'gpu-clear', db.gpus, (item) => {
+                selectedGPU = item; updateSpecsHelper();
+            });
+
+            db.games.forEach(item => els.gameSelect.add(new Option(item.name, item.id)));
+
+            els.btnCompare.addEventListener('click', handleCompareClick);
+            els.gameSelect.addEventListener('change', () => els.errorBox.classList.add('hidden'));
+            els.copyLinkBtn.addEventListener('click', copySetupLink);
+
+            initFromUrlParams();
+        }
+
+        // --- 4. Logic & Calculations ---
+        function handleCompareClick(opts = { updateUrl: true }) {
+            const cpuId = document.getElementById('cpu-value').value;
+            const gpuId = document.getElementById('gpu-value').value;
+            const gameId = els.gameSelect.value;
+
+            if (!cpuId || !gpuId || !gameId) {
+                showError("Por favor, selecione e clique em um Processador, Placa de Vídeo e Jogo válidos.");
+                return;
+            }
+
+            els.errorBox.classList.add('hidden');
+
+            const cpu = db.cpus.find(c => c.id === cpuId);
+            const gpu = db.gpus.find(g => g.id === gpuId);
+            const game = db.games.find(g => g.id === gameId);
+
+            calculateResults(cpu, gpu, game);
+
+            if (opts && opts.updateUrl) syncUrlFromCurrentState();
+        }
+
+        // --- Mega Atualização: Feature 2 (Upscaling: DLSS / FSR) ---
+        function getUpscalingSupport(gpuName) {
+            const name = (gpuName || '').toUpperCase();
+            const isNvidia = name.includes('NVIDIA') || name.includes('GEFORCE');
+            const isAmd = name.includes('AMD') || name.includes('RADEON');
+
+            if (isNvidia) {
+                const rtxMatch = name.match(/RTX\s*([0-9]{4})/);
+                if (rtxMatch) {
+                    const model = parseInt(rtxMatch[1], 10);
+                    if (!Number.isNaN(model) && model >= 2000) return { supported: true, tech: 'DLSS' };
+                }
+                const gtxMatch = name.match(/GTX\s*([0-9]{3,4})/);
+                if (gtxMatch) {
+                    const model = parseInt(gtxMatch[1], 10);
+                    if (!Number.isNaN(model) && model >= 1000) return { supported: true, tech: 'FSR' };
+                }
+                return { supported: false, tech: null };
+            }
+
+            if (isAmd) {
+                const rxMatch = name.match(/\bRX\s*([0-9]{4})\b/);
+                if (rxMatch) {
+                    const model = parseInt(rxMatch[1], 10);
+                    if (!Number.isNaN(model) && model >= 5000) return { supported: true, tech: 'FSR' };
+                }
+                return { supported: false, tech: null };
+            }
+
+            return { supported: false, tech: null };
+        }
+
+        function getUpscalingProfile(mode) {
+            if (mode === 'quality') return { stressMult: 0.80, fpsMult: 1.10, cpuOverhead: 1.02, label: 'Qualidade' };
+            if (mode === 'balanced') return { stressMult: 0.65, fpsMult: 1.22, cpuOverhead: 1.04, label: 'Balanceado' };
+            if (mode === 'performance') return { stressMult: 0.50, fpsMult: 1.35, cpuOverhead: 1.06, label: 'Performance' };
+            return { stressMult: 1.00, fpsMult: 1.00, cpuOverhead: 1.00, label: 'Nativo' };
+        }
+
+        function calculateResults(cpu, gpu, game) {
+            // Configurações Básicas
+            const resValue = els.resSelect.value;
+            const qualityValue = els.qualitySelect.value;
+            const upscalingModeRaw = els.upscalingSelect.value;
+            
+            // Leitura do Overclock do Usuário (se vazio, usa o boost padrão de fábrica)
+            const userCpuClock = parseFloat(els.cpuClockInput.value) || cpu.boost;
+            const userGpuClock = parseFloat(els.gpuClockInput.value) || gpu.boost;
+            const userRamSpeed = parseInt(els.ramSpeedInput.value) || cpu.ramLimit;
+            const ramCap = parseInt(els.ramCapSelect.value);
+
+            els.warningsContainer.innerHTML = ''; // Reseta os alertas
+            els.upscalingField.classList.remove('ring-1', 'ring-red-500/60', 'rounded-xl');
+
+            // 1. Lógica Avançada de Memória RAM (Limitador de Servidor vs XMP/EXPO Liberado)
+            let maxAllowedRam = cpu.ramLimit;
+            
+            if (!cpu.isLockedServer) {
+                // Em CPUs de desktop, a controladora possui um limite nativo, mas permite uso de XMP/EXPO acima da especificação base
+                if (cpu.ramType === 'DDR3') maxAllowedRam = 2400; // Máximo realista para XMP DDR3
+                else if (cpu.ramType === 'DDR4') maxAllowedRam = 4400; // Máximo realista para XMP DDR4
+                else if (cpu.ramType === 'DDR5') maxAllowedRam = 8000; // Máximo realista para XMP/EXPO DDR5
+            }
+
+            const actualRamSpeed = Math.min(userRamSpeed, maxAllowedRam);
+            
+            if (userRamSpeed > maxAllowedRam) {
+                const motivo = cpu.isLockedServer 
+                    ? `limitação rígida de placa/controladora de servidor ${cpu.ramType} (${cpu.ramLimit}MHz)` 
+                    : `limite de estabilidade XMP/EXPO extremo para o tipo ${cpu.ramType}`;
+                addWarning(`⚠️ Velocidade de RAM reduzida para ${maxAllowedRam}MHz devido a ${motivo}.`);
+            }
+
+            // 2. Cálculos de Multiplicador de Clock
+            const cpuClockRatio = Math.min(userCpuClock / cpu.boost, 1.4); 
+            const gpuClockRatio = Math.min(userGpuClock / gpu.boost, 1.3); 
+            
+            let cpuScalingFactor = 0.7;
+            if (cpu.powerIndex < 50) cpuScalingFactor = 0.9;
+
+            const cpuMultiplier = 1 + (cpuClockRatio - 1) * cpuScalingFactor;
+            const gpuMultiplier = 1 + (gpuClockRatio - 1) * 0.8;
+            const ramSpeedMultiplier = 1 + ((actualRamSpeed / cpu.ramLimit) - 1) * 0.10;
+
+            const effectiveCpuPower = cpu.powerIndex * cpuMultiplier * ramSpeedMultiplier;
+            const effectiveGpuPower = gpu.powerIndex * gpuMultiplier;
+            const effectiveGpuBaseFps = gpu.baseFps * gpuMultiplier;
+
+            // Modificadores de Resolução e Qualidade
+            let resolStress = 1.0; 
+            let resolFpsMult = 1.0; 
+            if (resValue === '720') { resolStress = 0.6; resolFpsMult = 1.4; }
+            else if (resValue === '1080') { resolStress = 1.0; resolFpsMult = 1.0; }
+            else if (resValue === '1440') { resolStress = 1.6; resolFpsMult = 0.75; } 
+            else if (resValue === '2160') { resolStress = 2.5; resolFpsMult = 0.50; } 
+
+            let qualFpsMult = 1.0;
+            if (qualityValue === 'low') { qualFpsMult = 1.4; resolStress *= 0.8; }
+            else if (qualityValue === 'med') { qualFpsMult = 1.2; resolStress *= 0.9; }
+            else if (qualityValue === 'high') { qualFpsMult = 1.0; resolStress *= 1.0; }
+            else if (qualityValue === 'ultra') { qualFpsMult = 0.85; resolStress *= 1.2; }
+
+            // Upscaling (DLSS/FSR)
+            const upscalingSupport = getUpscalingSupport(gpu.name);
+            let upscalingMode = upscalingModeRaw;
+            let upscalingActive = upscalingMode !== 'native';
+
+            if (upscalingActive && !upscalingSupport.supported) {
+                upscalingActive = false;
+                upscalingMode = 'native';
+                els.upscalingField.classList.add('ring-1', 'ring-red-500/60', 'rounded-xl');
+                addWarning(`⚠️ Upscaling desativado: ${gpu.name} não suporta DLSS/FSR nesta regra simples do simulador.`, 'error');
+            }
+
+            const upProfile = getUpscalingProfile(upscalingMode);
+            if (upscalingActive) {
+                resolStress *= upProfile.stressMult;
+            }
+
+            // Penalidade de Capacidade de RAM
+            let ramCapacityPenalty = 1.0;
+            if (ramCap === 8 && game.demandIndex >= 70) {
+                ramCapacityPenalty = 0.65;
+                addWarning(`⚠️ Jogar ${game.name} com apenas 8GB de RAM causará engasgos severos e texturas lentas.`);
+            } else if (ramCap === 16 && game.demandIndex > 100) {
+                ramCapacityPenalty = 0.9;
+                addWarning(`⚠️ Para jogos extremos como ${game.name}, 16GB de RAM já começam a limitar a performance ideal.`);
+            }
+
+            // 4. Bottleneck Calculation (Hard Limits)
+            // Aqui calculamos o teto máximo absoluto de frames que a CPU consegue entregar para este jogo.
+            // O GTA V (demandIndex = 45) serve como âncora para a calibração do baseFps da GPU.
+            const gameMultiplier = 45 / game.demandIndex;
+            
+            // Teto Teórico da GPU (BaseFPS calibrado em 1080p High) * Resolução * Qualidade * Upscaling
+            let maxGpuFps = effectiveGpuBaseFps * gameMultiplier * resolFpsMult * qualFpsMult * upProfile.fpsMult;
+            
+            // Teto Teórico da CPU. Assumimos que o PowerIndex da CPU se converte em uma capacidade de desenhar quadros.
+            // Uma CPU com powerIndex 100 (ex: 5600X) gera cerca de ~180 FPS máximo no GTA V (demand 45).
+            const cpuDrawCallsBase = effectiveCpuPower * 1.8;
+            let maxCpuFps = cpuDrawCallsBase * gameMultiplier * ramCapacityPenalty;
+            
+            // Upscaling adiciona overhead na CPU
+            maxCpuFps = maxCpuFps / upProfile.cpuOverhead;
+
+            let finalFps = 0;
+            let bottleType = 'none';
+            let bottlePercentage = 0;
+
+            if (maxGpuFps < maxCpuFps) {
+                // A Placa de Vídeo está limitando
+                finalFps = maxGpuFps;
+                bottleType = 'gpu';
+                // Calculamos quanto % a CPU está ociosa
+                bottlePercentage = ((maxCpuFps - maxGpuFps) / maxCpuFps) * 100;
+            } else {
+                // O Processador está limitando (CPU Bound)
+                finalFps = maxCpuFps;
+                bottleType = 'cpu';
+                // Calculamos o potencial desperdiçado da GPU
+                bottlePercentage = ((maxGpuFps - maxCpuFps) / maxGpuFps) * 100;
+            }
+
+            // Teto absoluto de FPS para manter realismo (motores gráficos quebram acima de 1000fps)
+            finalFps = Math.max(Math.round(finalFps * ramCapacityPenalty), 0);
+            if (finalFps > 1000) finalFps = 1000;
+            
+            // Reduzimos o peso visual do gargalo se for muito pequeno (< 5%)
+            if (bottlePercentage < 5) {
+                bottleType = 'none';
+            }
+            
+            bottlePercentage = Math.min(Math.max(bottlePercentage, 0), 100);
+
+            // 3. Estimativa de Quedas (1% Low) baseada no tipo de gargalo
+            let lowMultiplier = 0.85; 
+            if (bottleType === 'cpu') {
+                // Se o gargalo for de processador, as quedas são drásticas (Stuttering pesado)
+                lowMultiplier = Math.max(0.4, 0.85 - ((bottlePercentage / 100) * 0.6)); 
+                
+                // Penalidade extra para arquiteturas de memória antigas (DDR3)
+                if (cpu.ramType === 'DDR3') lowMultiplier *= 0.8;
+            } else if (bottleType === 'gpu') {
+                // Gargalo de GPU costuma ser mais liso
+                lowMultiplier = 0.90; 
+            }
+            
+            // Penalidade extra nos lows por falta de RAM
+            if (ramCapacityPenalty < 1) lowMultiplier *= 0.7;
+
+            let lowFps = Math.max(Math.round(finalFps * lowMultiplier), 0);
+
+            const isCpuOc = userCpuClock > cpu.boost;
+            const isGpuOc = userGpuClock > gpu.boost;
+
+            const resText = els.resSelect.options[els.resSelect.selectedIndex].text.split(' ')[0];
+            const qualText = els.qualitySelect.options[els.qualitySelect.selectedIndex].text;
+            const upText = upscalingActive ? `${upscalingSupport.tech} ${upProfile.label}` : 'Nativo';
+            els.settingsDisplay.textContent = `Resolução: ${resText} | Qualidade: ${qualText} | Upscaling: ${upText}`;
+
+            updateUI(finalFps, lowFps, bottlePercentage, bottleType, cpu, gpu, isCpuOc, isGpuOc, userCpuClock, userGpuClock);
+        }
+
+        // --- 5. UI Updates ---
+        function addWarning(msg, level = 'warn') {
+            const div = document.createElement('div');
+            if (level === 'error') {
+                div.className = "bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-2 rounded-lg text-xs font-medium";
+            } else if (level === 'info') {
+                div.className = "bg-sky-500/10 border border-sky-500/30 text-sky-300 px-4 py-2 rounded-lg text-xs font-medium";
+            } else {
+                div.className = "bg-orange-500/10 border border-orange-500/30 text-orange-400 px-4 py-2 rounded-lg text-xs font-medium";
+            }
+            div.textContent = msg;
+            els.warningsContainer.appendChild(div);
+        }
+
+        function showError(msg) {
+            els.errorText.textContent = msg;
+            els.errorBox.classList.remove('hidden');
+        }
+
+        function updateUI(fps, lowFps, bottlePerc, bottleType, cpu, gpu, isCpuOc, isGpuOc, finalCpuClock, finalGpuClock) {
+            els.resultsSection.classList.remove('hidden');
+            void els.resultsSection.offsetWidth; // Reflow
+            els.resultsSection.classList.add('fade-in');
+            els.resultsSection.style.opacity = '1';
+
+            // Reset UI states before animation
+            els.bottleFill.style.width = '0%';
+            els.fpsValue.innerHTML = '0';
+            if (els.fpsAvgMini) els.fpsAvgMini.innerHTML = '0';
+            if (els.fpsLowValue) els.fpsLowValue.innerHTML = '0';
+            if (els.fpsBarAvg) els.fpsBarAvg.style.width = '0%';
+            if (els.fpsBarLow) els.fpsBarLow.style.width = '0%';
+
+            // Scroll to results smoothly on mobile
+            if(window.innerWidth < 768) {
+                setTimeout(() => {
+                    els.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            }
+
+            setTimeout(() => {
+                const percInt = Math.round(bottlePerc);
+                animateValue(els.fpsValue, 0, fps, 1200);
+                if (els.fpsAvgMini) animateValue(els.fpsAvgMini, 0, fps, 1200);
+                if (els.fpsLowValue) animateValue(els.fpsLowValue, 0, lowFps, 1200);
+                animateValue(els.bottlePercText, 0, percInt, 1200, '%');
+                
+                els.bottleFill.style.width = `${percInt}%`;
+
+                // Nomes dinâmicos com tag OC e o Clock simulado
+                const cpuOcTag = isCpuOc ? `<span class="text-brand-500 font-bold ml-1 border border-brand-500/30 bg-brand-500/10 px-1 rounded text-[10px]">OC ${finalCpuClock.toFixed(1)}GHz</span>` : '';
+                const gpuOcTag = isGpuOc ? `<span class="text-brand-500 font-bold ml-1 border border-brand-500/30 bg-brand-500/10 px-1 rounded text-[10px]">OC ${finalGpuClock.toFixed(2)}GHz</span>` : '';
+                
+                const cpuNameDisplay = `${cpu.name} ${cpuOcTag}`;
+                const gpuNameDisplay = `${gpu.name} ${gpuOcTag}`;
+
+                // Color and Text logic
+                let barColor = '#22c55e'; // Green
+                let bTitle = 'Setup Excelente / Equilibrado';
+                let bDesc = 'Processador e Placa de Vídeo trabalham em perfeita harmonia. Você está extraindo praticamente 100% do seu investimento.';
+
+                if (percInt > 10 && percInt <= 25) {
+                    barColor = '#eab308'; // Yellow
+                    if (bottleType === 'cpu') {
+                        bTitle = 'Leve Gargalo de Processador';
+                        bDesc = `O(a) <strong>${cpuNameDisplay}</strong> está limitando levemente o potencial da <strong>${gpuNameDisplay}</strong>. Impacto visual pequeno na maioria dos jogos.`;
+                    } else {
+                        bTitle = 'Leve Gargalo de Placa de Vídeo';
+                        bDesc = `A placa <strong>${gpuNameDisplay}</strong> atingirá 100% de uso antes do processador. Este é um cenário normal e seguro para jogos em resoluções altas.`;
+                    }
+                } else if (percInt > 25) {
+                    barColor = '#ef4444'; // Red
+                    if (bottleType === 'cpu') {
+                        bTitle = 'Gargalo Severo de Processador (CPU Limit)';
+                        bDesc = `A placa <strong>${gpuNameDisplay}</strong> é forte demais para o(a) <strong>${cpuNameDisplay}</strong>. A placa de vídeo ficará ociosa aguardando cálculos. Considere um upgrade de CPU ou aumentar a resolução do jogo.`;
+                    } else {
+                        bTitle = 'Gargalo Severo de Placa de Vídeo (GPU Limit)';
+                        bDesc = `O(a) <strong>${cpuNameDisplay}</strong> está "sobrando" muito. A <strong>${gpuNameDisplay}</strong> é o fator limitante total. Setup excelente se você planeja comprar uma placa de vídeo melhor em breve.`;
+                    }
+                }
+
+                els.bottleFill.style.backgroundColor = barColor;
+                els.bottleTitle.innerHTML = bTitle;
+                els.bottleDesc.innerHTML = bDesc;
+                
+                // FPS Color grading
+                if (fps < 40) els.fpsValue.className = "text-6xl sm:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-sm";
+                else if (fps < 75) els.fpsValue.className = "text-6xl sm:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 drop-shadow-sm";
+                else els.fpsValue.className = "text-6xl sm:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-500 drop-shadow-sm";
+
+                const fpsBarColor = fps < 40 ? '#ef4444' : (fps < 75 ? '#eab308' : '#22c55e');
+                const lowBarColor = fps < 40 ? '#f43f5e' : (fps < 75 ? '#f59e0b' : '#10b981');
+                if (els.fpsBarAvg) {
+                    els.fpsBarAvg.style.backgroundColor = fpsBarColor;
+                    els.fpsBarAvg.style.width = '100%';
+                }
+                if (els.fpsBarLow) {
+                    const pct = fps > 0 ? Math.max(0, Math.min(100, (lowFps / fps) * 100)) : 0;
+                    els.fpsBarLow.style.backgroundColor = lowBarColor;
+                    els.fpsBarLow.style.width = `${pct}%`;
+                }
+            }, 100);
+        }
+
+        // Utility: Animate Number Counting
+        function animateValue(obj, start, end, duration, suffix = '') {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3); // Cubic ease out
+                obj.innerHTML = Math.floor(easeOut * (end - start) + start) + suffix;
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Start App
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
